@@ -5,7 +5,7 @@ import torch.optim as optim
 import mlflow
 
 from model import FraudDetectionMLP
-from data_loader import get_dataloaders
+from training.train.dataset import get_dataloaders
 from configs import config
 
 def train_model():
