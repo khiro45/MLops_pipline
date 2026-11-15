@@ -1,24 +1,48 @@
+import os
 from typing import Callable, Dict, List, Optional
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
-from pydantic import BaseModel
+import matplotlib.pyplot as plt
+from pydantic import BaseModel, create_model
+from torchmetrics.functional import (
+    accuracy,
+    precision,
+    recall,
+    f1_score,
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score,
+)
 
-# 1. Simple Pydantic Output
-class EvalOutput(BaseModel):
-    metrics: Dict[str, float]
-    graph_paths: Optional[List[str]] = None
+
+def wrap_metric(metric_fn: Callable, **kwargs) -> Callable[[torch.Tensor, torch.Tensor], float]:
+    return lambda preds, targets: float(metric_fn(preds, targets, **kwargs).item())
 
 
-# 2. Clean Evaluation Function
+# Both are plain dictionaries with the exact same structure
+CLASSIFICATION_METRICS: Dict[str, Callable[[torch.Tensor, torch.Tensor], float]] = {
+    "accuracy": wrap_metric(accuracy, task="multiclass", num_classes=3),
+    "precision": wrap_metric(precision, task="multiclass", num_classes=3, average="macro"),
+    "recall": wrap_metric(recall, task="multiclass", num_classes=3, average="macro"),
+    "f1_score": wrap_metric(f1_score, task="multiclass", num_classes=3, average="macro"),
+}
+
+REGRESSION_METRICS: Dict[str, Callable[[torch.Tensor, torch.Tensor], float]] = {
+    "mae": wrap_metric(mean_absolute_error),
+    "mse": wrap_metric(mean_squared_error),
+    "r2": wrap_metric(r2_score),
+}
+
+
 @torch.no_grad()
 def evaluate(
     model: nn.Module,
     dataloader: DataLoader,
     metrics: Dict[str, Callable[[torch.Tensor, torch.Tensor], float]],
     device: str = "cuda" if torch.cuda.is_available() else "cpu",
-    graph_paths: Optional[List[str]] = None,
-) -> EvalOutput:
+    graph_output_dir: Optional[str] = "eval_graphs",
+) -> BaseModel:
     model.eval()
     model.to(device)
 
@@ -34,10 +58,36 @@ def evaluate(
     preds_tensor = torch.cat(all_preds, dim=0)
     targets_tensor = torch.cat(all_targets, dim=0)
 
-    # Run all metrics with the exact same (preds, targets) -> float format
-    results = {
+    # Compute each passed metric
+    computed_values = {
         name: float(fn(preds_tensor, targets_tensor))
         for name, fn in metrics.items()
     }
 
-    return EvalOutput(metrics=results, graph_paths=graph_paths)
+    # Generate and save graph if requested
+    saved_graph_paths = None
+    if graph_output_dir:
+        os.makedirs(graph_output_dir, exist_ok=True)
+        saved_graph_paths = []
+
+        plot_path = os.path.join(graph_output_dir, "metrics_summary.png")
+        plt.figure(figsize=(8, 4))
+        plt.bar(list(computed_values.keys()), list(computed_values.values()), color="#4C72B0")
+        plt.title("Evaluation Metrics Summary")
+        plt.ylabel("Score")
+        plt.grid(axis="y", alpha=0.3)
+        plt.tight_layout()
+        plt.savefig(plot_path)
+        plt.close()
+        saved_graph_paths.append(os.path.abspath(plot_path))
+
+    # Build dynamic Pydantic schema matching the exact passed metric keys
+    field_definitions = {name: (float, ...) for name in computed_values.keys()}
+    field_definitions["graph_paths"] = (Optional[List[str]], None)
+
+    DynamicEvalResults = create_model("EvalResults", **field_definitions)
+
+    return DynamicEvalResults(
+        **computed_values,
+        graph_paths=saved_graph_paths,
+    )
