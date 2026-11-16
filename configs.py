@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import model_validator
 import subprocess
-
+import os 
 
 class TrainingSettings(BaseSettings):
     # MLflow Tracking & Experimentation Envs
@@ -19,12 +20,17 @@ class TrainingSettings(BaseSettings):
     run_description: str 
 
     # device training 
-    device = "cpu"
+    device = "gpu"
     # Training Hyperparameters
     batch_size: int = 256
     epochs: int = 15
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
+
+    ## setup env 
+    os.environ["MLFLOW_TRACKING_URI"] = ML_flow_uri
+    os.environ["MLFLOW_TRACKING_USERNAME"] = mlflow_repo_owner
+    os.environ["MLFLOW_TRACKING_PASSWORD"] = ML_flow_token
 
     @property
     def git_commit_hash(self) -> str:
@@ -40,6 +46,8 @@ class TrainingSettings(BaseSettings):
         extra="ignore",
         env_ignore_empty=True
     )
+  
+
 
 class InferenceSettings(BaseSettings):
     # Backend Serving Parameters (Does not require MLflow envs)
