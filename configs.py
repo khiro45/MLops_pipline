@@ -8,7 +8,12 @@ class TrainingSettings(BaseSettings):
     ML_flow_uri: str = ""
     ML_flow_token: str = ""
     mlflow_repo_owner: str = ""
-    
+
+    # prefect orchestartion 
+    PREFECT_API_URL =""
+    PREFECT_API_KEY = ""
+
+
     # Dataset Parameters
     csv_path: str = "creditcard.csv"
     test_size: float = 0.2
@@ -31,7 +36,10 @@ class TrainingSettings(BaseSettings):
     os.environ["MLFLOW_TRACKING_URI"] = ML_flow_uri
     os.environ["MLFLOW_TRACKING_USERNAME"] = mlflow_repo_owner
     os.environ["MLFLOW_TRACKING_PASSWORD"] = ML_flow_token
+    os.environ["PREFECT_API_URL"]  = PREFECT_API_URL
+    os.environ["PREFECT_API_KEY"]  = PREFECT_API_KEY
 
+    
     @property
     def git_commit_hash(self) -> str:
         """Automatically extracts the current git commit hash for version coordination."""

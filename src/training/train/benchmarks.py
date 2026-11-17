@@ -22,7 +22,7 @@ class BenchMarksResults(BaseModel):
     latency_graph_path: Optional[str] = None
 
 
-def runbenchmarks(
+def run_benchmarks(
     model_path: str,
     dummy_input_shape: tuple = (1, 3, 224, 224),
     num_iterations: int = 50,

@@ -39,3 +39,16 @@ also ne o the thing that confusing me is the hyper parameters where should i dei
 
 
 i searshed today about the orchetration first of all i thought about useing DVC piplines but it so limited cause if the server failed it go with (not every thing it can wirte on the disk) and the my main reason for not using it is the human in the loop lets say the benchmarks o the new architect are so slow i dont want the training to run on a dead architect so ater the bench marks a human in the loop will validate it (thinking o making it optional think based on the run configs ) cause not all the trains need a human in the loop 
+
+ok i decide to go with prefect to run and track my piplines not DVC very baseic and dont handel human in the loop  and not airflow so havy for project conatin one pipline or 2 
+
+also will add a selfhosted runner to run my tasks on a deddicated server for training 
+
+now my next step is setting itup and modify the builided componenets to match prefect 
+
+i am thinking of keeping it every componenet file dedecitaed only for the compoenent task and in the pipline where every thing orchetaets not deifnf them scatterd in each copmponenet file and it will be more easy to deife what input meta data for each step what it need 
+
+
+curntly i am adding the fetching data componenet and think if i should make it insid ethe docker img build or outside of it via prefect hmmmm prefetc is better option cause it not will make the img build time longer and (it will take the same time in prefect or docker build but in my case i dont think it will made that big diff but doing it in prefect is more clean like all te pipline steps mive in one palce and tracked easly if the s3 buckt probelm  happen )
+
+so i will make it as a script DVC pull data of the hash realted to the commit 
