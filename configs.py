@@ -1,7 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import model_validator
+from typing import Any, Dict, List, Optional
 import subprocess
-import os 
+import os
 
 class TrainingSettings(BaseSettings):
     # MLflow Tracking & Experimentation Envs
@@ -32,14 +33,13 @@ class TrainingSettings(BaseSettings):
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
 
-    ## setup env 
-    os.environ["MLFLOW_TRACKING_URI"] = ML_flow_uri
-    os.environ["MLFLOW_TRACKING_USERNAME"] = mlflow_repo_owner
-    os.environ["MLFLOW_TRACKING_PASSWORD"] = ML_flow_token
-    os.environ["PREFECT_API_URL"]  = PREFECT_API_URL
-    os.environ["PREFECT_API_KEY"]  = PREFECT_API_KEY
+    def model_post_init(self, __context) -> None:
+        os.environ["MLFLOW_TRACKING_URI"] = self.ML_flow_uri
+        os.environ["MLFLOW_TRACKING_USERNAME"] = self.mlflow_repo_owner
+        os.environ["MLFLOW_TRACKING_PASSWORD"] = self.ML_flow_token
+        os.environ["PREFECT_API_URL"] = self.PREFECT_API_URL
+        os.environ["PREFECT_API_KEY"] = self.PREFECT_API_KEY
 
-    
     @property
     def git_commit_hash(self) -> str:
         """Automatically extracts the current git commit hash for version coordination."""
@@ -70,9 +70,40 @@ class InferenceSettings(BaseSettings):
         env_ignore_empty=True
     )
 
+class PipelineSettings(BaseSettings):
+    dvc_target: Optional[str] = None
+
+    require_human_validation: bool = False
+    benchmark_p95_threshold_ms: float = 50.0
+    benchmark_ram_threshold_mb: float = 512.0
+
+    checkpoint_dir: str = "checkpoints"
+    checkpoint_interval: int = 5
+
+    artifact_dir: str = "model_artifacts"
+
+    tuning_n_trials: int = 10
+    tuning_epochs_per_trial: int = 3
+    tuning_search_space: Dict[str, List[Any]] = {
+        "lr": [1e-4, 5e-4, 1e-3, 5e-3],
+        "weight_decay": [0.0, 1e-5, 1e-4, 1e-3],
+    }
+
+    register_model: bool = True
+    model_registry_name: str = "fraud-detection-mlp"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_ignore_empty=True
+    )
+
+
 class AppSettings(BaseSettings):
     training: TrainingSettings = TrainingSettings()
     inference: InferenceSettings = InferenceSettings()
+    pipeline: PipelineSettings = PipelineSettings()
 
 # Global config instance
 config = AppSettings()

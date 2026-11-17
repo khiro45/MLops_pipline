@@ -47,7 +47,7 @@ def tune_model(
             lr=params.get("lr", 1e-3),
             weight_decay=params.get("weight_decay", 0.0),
         )
-        criterion = nn.CrossEntropyLoss()
+        criterion = nn.BCEWithLogitsLoss()
 
         model.train()
         for _ in range(epochs_per_trial):

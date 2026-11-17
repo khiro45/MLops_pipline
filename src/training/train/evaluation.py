@@ -35,6 +35,21 @@ REGRESSION_METRICS: Dict[str, Callable[[torch.Tensor, torch.Tensor], float]] = {
 }
 
 
+def _wrap_binary_metric(metric_fn: Callable, **kwargs) -> Callable[[torch.Tensor, torch.Tensor], float]:
+    def fn(preds: torch.Tensor, targets: torch.Tensor) -> float:
+        probs = torch.sigmoid(preds.squeeze(-1))
+        return float(metric_fn(probs, targets.squeeze(-1).long(), **kwargs).item())
+    return fn
+
+
+BINARY_CLASSIFICATION_METRICS: Dict[str, Callable[[torch.Tensor, torch.Tensor], float]] = {
+    "accuracy": _wrap_binary_metric(accuracy, task="binary"),
+    "precision": _wrap_binary_metric(precision, task="binary"),
+    "recall": _wrap_binary_metric(recall, task="binary"),
+    "f1_score": _wrap_binary_metric(f1_score, task="binary"),
+}
+
+
 @torch.no_grad()
 def evaluate(
     model: nn.Module,

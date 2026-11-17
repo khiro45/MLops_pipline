@@ -1,34 +1,36 @@
-# export_and_test.py
-import time
 import os
-import psutil
-import numpy as np
 import torch
 import onnx
 import onnxruntime as ort
-from model import FraudDetectionMLP  as Model # Import architecture from model.py
-from configs import config 
+from model import FraudDetectionMLP as Model
+from configs import config
 
-def export_model_to_onnx(model):
-    """Initializes the model, exports it to ONNX, and performs graph checks."""
-    if not model:
+
+def export_model_to_onnx(model=None, onnx_path=None):
+    """Export a PyTorch model to ONNX and verify the graph."""
+    if model is None:
         try:
             print("Initializing model architecture from model.py...")
-            device = torch.device(config.training.device )
-            model = Model(input_dim=512).to(device)
+            device = torch.device(config.training.device)
+            model = Model(input_dim=config.inference.input_dim).to(device)
             model.eval()
         except Exception as e:
             print(f"[Error] Failed to initialize model architecture: {e}")
             return None, None
 
-    batch_size, input_dim = 16, 512
-    dummy_input = torch.randn(batch_size, input_dim, device=device)
-    if model :
-        onnx_path = "temp_exported_model.onnx"
-    else :  
-        onnx_path = "exported_train_model.onnx"
+    device = next(model.parameters()).device
+    input_dim = model.net[0].in_features
+    model.eval()
 
-    optimized_onnx_path = "exported_model_optimized.onnx"
+    if onnx_path is None:
+        onnx_path = "exported_model.onnx"
+
+    parent_dir = os.path.dirname(onnx_path)
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
+
+    optimized_onnx_path = onnx_path.replace(".onnx", "_optimized.onnx")
+    dummy_input = torch.randn(1, input_dim, device=device)
 
     try:
         print(f"Exporting graph to {onnx_path}...")
@@ -65,10 +67,10 @@ def export_model_to_onnx(model):
         sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         sess_options.optimized_model_filepath = optimized_onnx_path
 
-        providers = [ "CPUExecutionProvider"] if torch.cuda.is_available() else ["CPUExecutionProvider"]
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if torch.cuda.is_available() else ["CPUExecutionProvider"]
         ort_session = ort.InferenceSession(onnx_path, sess_options, providers=providers)
         print(f"Active ORT Execution Provider: {ort_session.get_providers()[0]}")
-        return ort_session, dummy_input
+        return ort_session, onnx_path
     except Exception as e:
         print(f"[Error] Failed to initialize ONNX Runtime session: {e}")
         return None, None

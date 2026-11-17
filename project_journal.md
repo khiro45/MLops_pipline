@@ -52,3 +52,6 @@ i am thinking of keeping it every componenet file dedecitaed only for the compoe
 curntly i am adding the fetching data componenet and think if i should make it insid ethe docker img build or outside of it via prefect hmmmm prefetc is better option cause it not will make the img build time longer and (it will take the same time in prefect or docker build but in my case i dont think it will made that big diff but doing it in prefect is more clean like all te pipline steps mive in one palce and tracked easly if the s3 buckt probelm  happen )
 
 so i will make it as a script DVC pull data of the hash realted to the commit 
+
+
+curntly my train coinfigs are all mixed in one file soone or later it will be mess there is mix in it betwen the paramter and the access i will change it later 
