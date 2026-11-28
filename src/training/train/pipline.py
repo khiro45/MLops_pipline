@@ -1,5 +1,8 @@
 import os
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+
 import torch
 import mlflow
 from torchmetrics.functional import f1_score as f1_fn
@@ -7,6 +10,7 @@ from torchmetrics.functional import f1_score as f1_fn
 from prefect import flow, task, pause_flow_run, get_run_logger
 from prefect.input import RunInput
 
+from configs import config
 from pull_data import run_dvc_pull
 from dataset import get_dataloaders
 from evaluation import evaluate, BINARY_CLASSIFICATION_METRICS
@@ -15,9 +19,6 @@ from model_optimise import export_model_to_onnx
 from benchmarks import run_benchmarks
 from train import train_model
 from model_tune import tune_model
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-from configs import config
 
 
 # ── Prefect input schema for human-in-the-loop ──────────────────────
@@ -44,6 +45,7 @@ def prepare_data_task():
     logger = get_run_logger()
     logger.info("Loading and preprocessing dataset...")
     scaler_path = os.path.join(config.pipeline.artifact_dir, "scaler.joblib")
+    os.makedirs(config.pipeline.artifact_dir, exist_ok=True)
     train_loader, val_loader, pos_weight = get_dataloaders(
         csv_path=config.training.csv_path,
         batch_size=config.training.batch_size,
@@ -65,8 +67,8 @@ def compile_test_task():
     model = Model(input_dim=config.inference.input_dim).to(device)
     model.eval()
 
-    os.makedirs(config.pipeline.artifact_dir, exist_ok=True)
-    temp_onnx = os.path.join(config.pipeline.artifact_dir, "pre_train_check.onnx")
+    os.makedirs(config.pipeline.temp_dir, exist_ok=True)
+    temp_onnx = os.path.join(config.pipeline.temp_dir, "pre_train_check.onnx")
 
     logger.info("Testing model ONNX compilation...")
     ort_session, onnx_path = export_model_to_onnx(model, onnx_path=temp_onnx)
@@ -90,7 +92,7 @@ def benchmark_task(onnx_path: str):
         dummy_input_shape=(1, config.inference.input_dim),
         num_iterations=50,
         graph_output_path=os.path.join(
-            config.pipeline.artifact_dir, "pre_train_latency.png"
+            config.pipeline.temp_dir, "pre_train_latency.png"
         ),
     )
 
@@ -169,7 +171,8 @@ def evaluate_task(model, val_loader, stage: str):
     logger = get_run_logger()
     logger.info(f"Evaluating model ({stage})...")
 
-    graph_dir = os.path.join(config.pipeline.artifact_dir, f"eval_{stage}")
+    graph_dir = os.path.join(config.pipeline.eval_dir, stage)
+    os.makedirs(graph_dir, exist_ok=True)
     results = evaluate(
         model=model,
         dataloader=val_loader,
@@ -187,9 +190,9 @@ def evaluate_task(model, val_loader, stage: str):
 @task(name="save-model")
 def save_model_task(model):
     logger = get_run_logger()
-    os.makedirs(config.pipeline.artifact_dir, exist_ok=True)
+    os.makedirs(config.pipeline.weights_dir, exist_ok=True)
 
-    weights_path = os.path.join(config.pipeline.artifact_dir, "trained_weights.pt")
+    weights_path = os.path.join(config.pipeline.weights_dir, "trained_weights.pt")
     torch.save(model.state_dict(), weights_path)
     logger.info(f"Trained weights saved: {weights_path}")
     return weights_path
@@ -211,7 +214,7 @@ def tune_task(weights_path: str, train_loader, val_loader):
             f1_fn(probs, targets.squeeze().long(), task="binary").item()
         )
 
-    tuned_path = os.path.join(config.pipeline.artifact_dir, "tuned_weights.pt")
+    tuned_path = os.path.join(config.pipeline.weights_dir, "tuned_weights.pt")
 
     results = tune_model(
         model_path=weights_path,
@@ -242,7 +245,8 @@ def load_tuned_model_task(tuned_model_path: str):
 @task(name="export-final-onnx")
 def export_final_task(model):
     logger = get_run_logger()
-    final_onnx = os.path.join(config.pipeline.artifact_dir, "model_final.onnx")
+    os.makedirs(config.pipeline.onnx_dir, exist_ok=True)
+    final_onnx = os.path.join(config.pipeline.onnx_dir, "model_final.onnx")
 
     logger.info(f"Exporting final ONNX model -> {final_onnx}")
     ort_session, onnx_path = export_model_to_onnx(model, onnx_path=final_onnx)
@@ -267,24 +271,23 @@ def register_task(onnx_path: str):
     )
 
     with mlflow.start_run(run_name="model-registration"):
-        mlflow.log_artifact(onnx_path)
+        for subdir in [config.pipeline.weights_dir, config.pipeline.eval_dir]:
+            if os.path.isdir(subdir):
+                mlflow.log_artifacts(subdir, artifact_path=os.path.basename(subdir))
+        scaler_path = os.path.join(config.pipeline.artifact_dir, "scaler.joblib")
+        if os.path.isfile(scaler_path):
+            mlflow.log_artifact(scaler_path)
 
-        artifact_dir = config.pipeline.artifact_dir
-        for fname in os.listdir(artifact_dir):
-            fpath = os.path.join(artifact_dir, fname)
-            if os.path.isfile(fpath) and fpath != onnx_path:
-                mlflow.log_artifact(fpath)
-
-        model_uri = (
-            f"runs:/{mlflow.active_run().info.run_id}/"
-            f"{os.path.basename(onnx_path)}"
-        )
-        registered = mlflow.register_model(
-            model_uri, config.pipeline.model_registry_name
+        import onnx as _onnx
+        onnx_model = _onnx.load(onnx_path)
+        registered = mlflow.onnx.log_model(
+            onnx_model,
+            name="model",
+            registered_model_name=config.pipeline.model_registry_name,
         )
 
     logger.info(
-        f"Model registered: {registered.name} v{registered.version}"
+        f"Model registered: v{registered.registered_model_version} (run: {registered.run_id})"
     )
     return registered
 

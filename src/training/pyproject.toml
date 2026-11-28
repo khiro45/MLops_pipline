@@ -1,14 +1,30 @@
 [project]
 name = "training"
 version = "0.1.0"
-description = "Add your description here"
+description = "Fraud detection MLOps training pipeline"
 authors = [
     { name = "khiro45", email = "119890008+khiro45@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "torch>=2.5.0",
     "mlflow>=3.18.0",
     "pydantic>=2.14.3",
+    "pydantic-settings>=2.7.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.5.0",
+    "joblib>=1.4.0",
+    "matplotlib>=3.9.0",
+    "torchmetrics>=1.6.0",
+    "onnx>=1.17.0",
+    "onnxruntime>=1.20.0",
+    "onnxscript>=0.1.0",
+    "optuna>=4.1.0",
+    "psutil>=6.0.0",
+    "prefect>=3.1.0",
+    "dvc>=3.56.0",
+    "dvc-s3>=3.3.0",
 ]
 
 [build-system]

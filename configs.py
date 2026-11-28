@@ -10,35 +10,37 @@ class TrainingSettings(BaseSettings):
     ML_flow_token: str = ""
     mlflow_repo_owner: str = ""
 
-    # prefect orchestartion 
-    PREFECT_API_URL =""
-    PREFECT_API_KEY = ""
+    # prefect orchestartion
+    PREFECT_API_URL: str = ""
+    PREFECT_API_KEY: str = ""
 
 
     # Dataset Parameters
-    csv_path: str = "creditcard.csv"
+    csv_path: str = "src/training/data/creditcard.csv"
     test_size: float = 0.2
     seed: int = 42
 
     # expiremnets meta data 
-    experiment_name :str 
-    experiment_description: str 
-    run_description: str 
+    experiment_name :str = 'test_1'
+    experiment_description: str  = "just tests"
+    run_description: str  = ''
 
-    # device training 
-    device = "gpu"
+    # device training
+    device: str = "gpu"
     # Training Hyperparameters
     batch_size: int = 256
-    epochs: int = 15
+    epochs: int = 2
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
 
-    def model_post_init(self, __context) -> None:
+    @model_validator(mode="after")
+    def _set_env_vars(self) -> "TrainingSettings":
         os.environ["MLFLOW_TRACKING_URI"] = self.ML_flow_uri
         os.environ["MLFLOW_TRACKING_USERNAME"] = self.mlflow_repo_owner
         os.environ["MLFLOW_TRACKING_PASSWORD"] = self.ML_flow_token
         os.environ["PREFECT_API_URL"] = self.PREFECT_API_URL
         os.environ["PREFECT_API_KEY"] = self.PREFECT_API_KEY
+        return self
 
     @property
     def git_commit_hash(self) -> str:
@@ -81,6 +83,10 @@ class PipelineSettings(BaseSettings):
     checkpoint_interval: int = 5
 
     artifact_dir: str = "model_artifacts"
+    temp_dir: str = "temp"
+    weights_dir: str = "model_artifacts/weights"
+    onnx_dir: str = "model_artifacts/onnx"
+    eval_dir: str = "model_artifacts/eval"
 
     tuning_n_trials: int = 10
     tuning_epochs_per_trial: int = 3

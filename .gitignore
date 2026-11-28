@@ -5,9 +5,10 @@ build/
 dist/
 wheels/
 *.egg-info
-
+/checkpoints
+/model_artifacts
 # Virtual environments
 .venv
 .env
 /data
-temp/*
+/temp

@@ -30,7 +30,7 @@ def export_model_to_onnx(model=None, onnx_path=None):
         os.makedirs(parent_dir, exist_ok=True)
 
     optimized_onnx_path = onnx_path.replace(".onnx", "_optimized.onnx")
-    dummy_input = torch.randn(1, input_dim, device=device)
+    dummy_input = torch.randn(2, input_dim, device=device)
 
     try:
         print(f"Exporting graph to {onnx_path}...")

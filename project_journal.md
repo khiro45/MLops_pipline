@@ -55,3 +55,28 @@ so i will make it as a script DVC pull data of the hash realted to the commit
 
 
 curntly my train coinfigs are all mixed in one file soone or later it will be mess there is mix in it betwen the paramter and the access i will change it later 
+
+
+i combiend every thing togather built designed how each componenet will work get and give and give claude the task off glue them all togather or project like this i see that the architecte and the compoenents desgine is more importent then the code (still importent code part )
+the fact that each componenet i created it only by baseic LLM chat (not coding agent ) and glued them by claude is good signe gor me 
+
+now i am testing the glued pipline separtly when i insih it i will go to the next step  setting up the selhosted runner and the Docker file for it so i can test it like in a real VPs on my machine  
+
+curntly the project moving well on the automated part but not well on the expiremnting so i will try to handel that part also or should i keep it dedeciated only for one purpuse like the expirmentring usely happen on notebooks 
+
+now starting with some conigureation o the slefhosted runner first of all i am in windows so i will have to use WSL for that 
+
+i found out that there is a selfhosted ruinner on native windows so why not 
+but there somthing in my head like why i am gonna need it self hosted runner or may be i dont get the full img 
+i will recheck it and explain the conflict 
+like if i am doing a self hosetd runner it have to the job so now i have 2 options 
+either make the havy work part of the CI in the runner or separeat ethem and use git runner as a dispatcher only when a merge happen it send a trigger to the training server to satrt the pipline and then in the endf of it the server send a trigger to the runner to do the deployment part 
+i will check the rtade off betwen 2 aproches and if they are valid or not  
+both are valid and can be used each one have its use cases for me i will go with simple and cleaner  spearte the trainign from the runner 
+i will use the defuelt runner as a trigger and the training one my server 
+
+ok ok things escelated little now i am figuring out a safe way to conect the github runner with my server even by a webhook (have to do some extra securty things ) or a SSH with tailscale so the runner directly ecxute the comands on my server  
+
+i will go with the SSH aproach 
+
+

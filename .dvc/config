@@ -2,3 +2,4 @@
     remote = my-b2-remote
 ['remote "my-b2-remote"']
     url = s3://MLops-test
+    endpointurl = https://s3.eu-central-003.backblazeb2.com/
