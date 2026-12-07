@@ -19,4 +19,5 @@ jobs:
           mkdir -p ~/.ssh
           printf "%s\n" "$WIN_SSH_KEY" > ~/.ssh/id_key
           chmod 600 ~/.ssh/id_key
+          ssh-keygen -lf ~/.ssh/id_key
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_key "${{ secrets.WIN_USER }}@${{ secrets.WIN_HOST }}" "whoami"
