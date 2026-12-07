@@ -12,9 +12,6 @@ jobs:
           oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
           tags: tag:ci
 
-      - name: Verify Tailscale connection
-        run: tailscale status
-
       - name: SSH to Windows desktop
         env:
           WIN_SSH_KEY: ${{ secrets.WIN_SSH_KEY }}
