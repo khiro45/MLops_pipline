@@ -12,11 +12,14 @@ jobs:
           oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
           tags: tag:ci
 
+      - name: Verify Tailscale connection
+        run: tailscale status
+
       - name: SSH to Windows desktop
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          WIN_SSH_KEY: ${{ secrets.WIN_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          printf "%s\n" "$SSH_PRIVATE_KEY" > ~/.ssh/id_key
+          printf "%s\n" "$WIN_SSH_KEY" > ~/.ssh/id_key
           chmod 600 ~/.ssh/id_key
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_key "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" "whoami"
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_key "${{ secrets.WIN_USER }}@${{ secrets.WIN_HOST }}" "whoami"
