@@ -71,3 +71,10 @@ ok ok things escelated little now i am figuring out a safe way to conect the git
 i will go with the SSH aproach
 
 after long time of configurations of taiscail and ssh keys i start get familairy with them i created the first testing workflow  it faild and thats good for me i will find the issue nd fix it
+
+
+i am setting the docker now nad thought about 2 possible setups 
+the first os the build and run of the img done on the server to avoide the registry extra work and stright forwared work 
+second is the build done on gthub runner and the img get sent to the registry and fetched to the server this one i would use it if i wated to add the distrubuted rtaining so all the workers machne get the img and run it 
+
+i wilo with aporch one on this 

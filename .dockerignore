@@ -1,0 +1,22 @@
+# VCS / envs
+.git
+.github
+**/.venv
+**/__pycache__
+**/*.py[oc]
+
+# Secrets: never bake into the image (mounted at runtime instead)
+.env
+.dvc/config.local
+
+# Data & DVC caches (data is pulled by the pipeline)
+.dvc/cache
+.dvc/tmp
+src/training/data
+
+# Pipeline outputs
+checkpoints
+model_artifacts
+temp
+src/training/artieffect
+mlruns

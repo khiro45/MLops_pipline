@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, model_validator
 from typing import Any, Dict, List, Optional
 import subprocess
 import os
@@ -13,6 +13,15 @@ class TrainingSettings(BaseSettings):
     # prefect orchestartion
     PREFECT_API_URL: str = ""
     PREFECT_API_KEY: str = ""
+
+    # DVC remote (S3-compatible) credentials, exported as AWS_* env vars for dvc-s3.
+    # Only applied when set, so a local .dvc/config.local keeps working.
+    dvc_access_key_id: str = ""
+    dvc_secret_access_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("dvc_secret_access_key", "secret_access_key"),
+    )
+    dvc_region: str = ""
 
 
     # Dataset Parameters
@@ -40,11 +49,19 @@ class TrainingSettings(BaseSettings):
         os.environ["MLFLOW_TRACKING_PASSWORD"] = self.ML_flow_token
         os.environ["PREFECT_API_URL"] = self.PREFECT_API_URL
         os.environ["PREFECT_API_KEY"] = self.PREFECT_API_KEY
+        if self.dvc_access_key_id:
+            os.environ["AWS_ACCESS_KEY_ID"] = self.dvc_access_key_id
+        if self.dvc_secret_access_key:
+            os.environ["AWS_SECRET_ACCESS_KEY"] = self.dvc_secret_access_key
+        if self.dvc_region:
+            os.environ["AWS_DEFAULT_REGION"] = self.dvc_region
         return self
 
     @property
     def git_commit_hash(self) -> str:
         """Automatically extracts the current git commit hash for version coordination."""
+        if os.environ.get("GIT_COMMIT"):  # set in the Docker image (no .git inside)
+            return os.environ["GIT_COMMIT"]
         try:
             return subprocess.check_output(["git", "rev-parse", "HEAD"]).decode("ascii").strip()
         except Exception:
