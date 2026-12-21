@@ -94,3 +94,6 @@ now for the next step is after training the modle and saveing it in the register
 i can use Mlflow trigger or trigger a envvet on github to start deployment pipline after finwiof the last worklow step or  additional step on the preect pipline for deplyment  i will go with github option cause it will be more clean to separte the 2 workflows and keep them on github not each one on its platorme + to make it more fflexible for teams to use it 
 
 it will be as mention next after the python last task end i add other one to sent a triigger to the github to satrt a newer pipline where it deploy the model  the thing i can separte them the training rom the deploy servers but i will voide the extra work by doing them both on the same machine after they work i will do it on my labtop for deployment  but it easy to modify just change in the workkow file and the secret vars
+
+
+i will strat building the backend of it 

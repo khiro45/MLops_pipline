@@ -83,9 +83,26 @@ class InferenceSettings(BaseSettings):
     input_dim: int = 30
     confidence_threshold: float = 0.5
 
+    # ONNX model paths
+    model_dir: str = "model_artifacts/onnx"
+    model_filename: str = "model_final.onnx"
+    optimized_filename: str = "model_final_optimized.onnx"
+    scaler_path: str = "model_artifacts/scaler.joblib"
+
+    # ONNX Runtime providers — same order as training export to avoid mismatches
+    providers: List[str] = ["CPUExecutionProvider"]
+    fallback_to_cpu: bool = True
+
+    # TensorRT engine cache (used only when TensorrtExecutionProvider is in providers)
+    trt_cache_dir: str = "trt_engine_cache"
+
+    # Server
+    host: str = "0.0.0.0"
+    port: int = 8000
+
     model_config = SettingsConfigDict(
-        env_file=".env", 
-        env_file_encoding="utf-8", 
+        env_file=".env",
+        env_file_encoding="utf-8",
         extra="ignore",
         env_ignore_empty=True
     )

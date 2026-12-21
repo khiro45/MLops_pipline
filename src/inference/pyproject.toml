@@ -1,0 +1,18 @@
+[project]
+name = "fraud-detection-inference"
+version = "1.0.0"
+description = "FastAPI inference backend for fraud detection ONNX model"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "onnxruntime>=1.18.0",
+    "numpy>=1.26.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "onnxruntime-gpu>=1.18.0",
+]
