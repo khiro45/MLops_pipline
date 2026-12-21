@@ -71,3 +71,23 @@ ok ok things escelated little now i am figuring out a safe way to conect the git
 i will go with the SSH aproach
 
 after long time of configurations of taiscail and ssh keys i start get familairy with them i created the first testing workflow  it faild and thats good for me i will find the issue nd fix it
+
+i spent 2 h fixing the conection
+
+i setp the tailscail groups and Oauth it was good concept and makeing our netwrok conection as a tunel and setup policys of what machines can and cant comunicat in tailscail it showed me there is mush in tailscial then i thought it was good  to get look on it  then after the tail scail setup worked
+
+the SSH were most of the issue comes as didint expxect i sepnt time in it more  the mian issue that i faced in it is the windows policys where it look on the Admin groud authrized keys not the users as i used to do  it took me time to find this out but yeah   we move to the next
+
+ok next  to test the full pipline
+
+work on the docker img build
+
+
+i tried the pipline again it fialed i think its cause of the my phone hotspot insted of useing ethernate cable as i used to it effeted the netwrok with tailscail  
+
+
+now for the next step is after training the modle and saveing it in the registery it will have to be fetched and deployed the question is  how the others know that new model is saved  there is so many options  ML low based onces or additional step in the pipline  want to sse them all and each one what they offre to me 
+
+i can use Mlflow trigger or trigger a envvet on github to start deployment pipline after finwiof the last worklow step or  additional step on the preect pipline for deplyment  i will go with github option cause it will be more clean to separte the 2 workflows and keep them on github not each one on its platorme + to make it more fflexible for teams to use it 
+
+it will be as mention next after the python last task end i add other one to sent a triigger to the github to satrt a newer pipline where it deploy the model  the thing i can separte them the training rom the deploy servers but i will voide the extra work by doing them both on the same machine after they work i will do it on my labtop for deployment  but it easy to modify just change in the workkow file and the secret vars

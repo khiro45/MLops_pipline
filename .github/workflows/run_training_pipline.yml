@@ -1,0 +1,52 @@
+name: Run Training Pipeline
+
+on:
+  push:
+    branches:
+      - train_branch
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Launch training pipeline on Windows desktop
+        env:
+          WIN_SSH_KEY: ${{ secrets.WIN_SSH_KEY }}
+          WIN_USER: ${{ secrets.WIN_USER }}
+          WIN_HOST: ${{ secrets.WIN_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf "%s\n" "$WIN_SSH_KEY" > ~/.ssh/id_key
+          chmod 600 ~/.ssh/id_key
+
+          ssh -o StrictHostKeyChecking=no \
+              -o UserKnownHostsFile=~/.ssh/known_hosts \
+              -i ~/.ssh/id_key \
+              "${WIN_USER}@${WIN_HOST}" \
+              bash -lc '
+                set -euo pipefail
+
+                REPO_DIR="$HOME/MLops_pipline"
+                cd "$REPO_DIR"
+
+                echo "=== Pulling latest code on train_branch ==="
+                git fetch origin
+                git checkout train_branch
+                git pull origin train_branch
+
+                echo "=== Launching training pipeline (detached) ==="
+                cd src/training/train
+                nohup python pipline.py > /tmp/pipeline.log 2>&1 &
+                echo "Pipeline launched with PID $! — tracking via Prefect"
+              '

@@ -1,0 +1,38 @@
+name: Deploy Model
+
+on:
+  repository_dispatch:
+    types: [model-registered]
+  workflow_dispatch:
+    inputs:
+      model_version:
+        description: "Model version from MLflow registry"
+        required: false
+        default: "test"
+      run_id:
+        description: "MLflow run ID"
+        required: false
+        default: "test"
+      model_name:
+        description: "Model registry name"
+        required: false
+        default: "fraud-detection-mlp"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print trigger info
+        run: |
+          echo "=== Deploy workflow triggered ==="
+          echo "Event: ${{ github.event_name }}"
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            echo "Model Name:    ${{ github.event.client_payload.model_name }}"
+            echo "Model Version: ${{ github.event.client_payload.model_version }}"
+            echo "Run ID:        ${{ github.event.client_payload.run_id }}"
+          else
+            echo "Model Name:    ${{ inputs.model_name }}"
+            echo "Model Version: ${{ inputs.model_version }}"
+            echo "Run ID:        ${{ inputs.run_id }}"
+          fi
+          echo "=== Deployment would start here ==="

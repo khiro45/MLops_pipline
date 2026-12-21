@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import torch
 import mlflow
+import httpx
 from torchmetrics.functional import f1_score as f1_fn
 
 from prefect import flow, task, pause_flow_run, get_run_logger
@@ -258,6 +259,34 @@ def export_final_task(model):
     return onnx_path
 
 
+@task(name="trigger-deploy")
+def trigger_deploy_task(model_version: str, run_id: str):
+    logger = get_run_logger()
+
+    if not config.training.GH_DISPATCH_TOKEN or not config.training.REPO_NAME:
+        logger.warning("GH_DISPATCH_TOKEN or REPO_NAME not set — skipping deploy trigger")
+        return
+
+    url = f"https://api.github.com/repos/{config.training.REPO_NAME.strip()}/dispatches"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {config.training.GH_DISPATCH_TOKEN.strip()}",
+    }
+    payload = {
+        "event_type": "model-registered",
+        "client_payload": {
+            "model_version": model_version,
+            "run_id": run_id,
+            "model_name": config.pipeline.model_registry_name,
+        },
+    }
+
+    logger.info(f"Triggering deploy workflow on {config.training.REPO_NAME}...")
+    resp = httpx.post(url, json=payload, headers=headers, timeout=30)
+    resp.raise_for_status()
+    logger.info("Deploy workflow triggered successfully")
+
+
 @task(name="register-model")
 def register_task(onnx_path: str):
     logger = get_run_logger()
@@ -333,7 +362,14 @@ def run_pipeline():
     final_onnx_path = export_final_task(tuned_model)
 
     # 13. Register in MLflow model registry
-    register_task(final_onnx_path)
+    registered = register_task(final_onnx_path)
+
+    # 14. Trigger deploy workflow via GitHub repository_dispatch
+    if registered is not None:
+        trigger_deploy_task(
+            model_version=str(registered.registered_model_version),
+            run_id=registered.run_id,
+        )
 
 
 if __name__ == "__main__":

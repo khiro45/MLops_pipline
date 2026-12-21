@@ -14,6 +14,10 @@ class TrainingSettings(BaseSettings):
     PREFECT_API_URL: str = ""
     PREFECT_API_KEY: str = ""
 
+    # GitHub dispatch (triggers deploy workflow after registration)
+    GH_DISPATCH_TOKEN: str = ""
+    REPO_NAME: str = ""
+
 
     # Dataset Parameters
     csv_path: str = "src/training/data/creditcard.csv"
