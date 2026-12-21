@@ -1,0 +1,40 @@
+# Training image: runs the Prefect training pipeline (src/training/train/pipline.py)
+# Build context = repo root:
+#   docker build -f docker/Dockerfile.train -t mlops-train .
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+
+# 1. Dependencies only (cached layer, rebuilt only when the lockfile changes)
+COPY src/training/pyproject.toml src/training/uv.lock src/training/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    cd src/training && uv sync --frozen --no-install-project --no-dev
+
+# 2. Code + DVC metadata (secrets, data and caches are excluded by .dockerignore)
+COPY configs.py .dvcignore ./
+COPY .dvc/config .dvc/config
+COPY src/training src/training
+
+# The image has no .git, so DVC must run without SCM.
+# Remote credentials come from env vars (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY),
+# set by configs.py from the mounted .env.
+RUN dvc config --local core.no_scm true
+
+ARG GIT_COMMIT=unknown_git_commit
+ENV GIT_COMMIT=${GIT_COMMIT}
+
+# Runtime mounts expected:
+#   /app/.env                 (read-only, secrets)
+#   /app/checkpoints          (training checkpoints, survive container restarts)
+#   /app/model_artifacts      (weights / onnx / eval outputs)
+#   /app/.dvc/cache           (optional, speeds up repeated dvc pull)
+CMD ["python", "src/training/train/pipline.py"]

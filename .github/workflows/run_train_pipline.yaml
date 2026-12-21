@@ -1,0 +1,73 @@
+name: Train on server (SSH via Tailscale)
+
+on:
+  workflow_dispatch:
+
+env:
+  # Dedicated clone on the training server (NOT your dev working copy:
+  # it gets force-checked-out to the triggering commit on every run).
+  # Override with a repo variable SERVER_REPO_DIR if you want another path.
+  SERVER_REPO_DIR: ${{ vars.SERVER_REPO_DIR || 'C:\mlops\MLops_pipline' }}
+  IMAGE_NAME: mlops-train
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Setup SSH key
+        env:
+          WIN_SSH_KEY: ${{ secrets.WIN_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf "%s\n" "$WIN_SSH_KEY" > ~/.ssh/id_key
+          chmod 600 ~/.ssh/id_key
+          ssh-keygen -lf ~/.ssh/id_key
+
+      - name: SSH connectivity check
+        env:
+          WIN_USER: ${{ secrets.WIN_USER }}
+          WIN_HOST: ${{ secrets.WIN_HOST }}
+        run: |
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_key \
+            "${WIN_USER}@${WIN_HOST}" "whoami"
+
+      # Runs on the server (Windows OpenSSH, default shell = cmd.exe).
+      # The GitHub runner only dispatches; build + training happen on the server.
+      - name: Build & run training image on server
+        env:
+          WIN_USER: ${{ secrets.WIN_USER }}
+          WIN_HOST: ${{ secrets.WIN_HOST }}
+          REPO_URL: https://github.com/${{ github.repository }}.git
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          D="${SERVER_REPO_DIR}"
+          TAG="${IMAGE_NAME}:${SHA::12}"
+
+          REMOTE_CMD="(if not exist \"$D\\.git\" git clone $REPO_URL \"$D\")"
+          REMOTE_CMD+=" && cd /d \"$D\""
+          REMOTE_CMD+=" && git fetch --prune origin"
+          REMOTE_CMD+=" && git checkout --force $SHA"
+          REMOTE_CMD+=" && (if not exist .env (echo ERROR: missing $D\\.env on server & exit /b 1))"
+          REMOTE_CMD+=" && docker build -f docker/Dockerfile.train --build-arg GIT_COMMIT=$SHA -t $TAG -t ${IMAGE_NAME}:latest ."
+          REMOTE_CMD+=" && docker run --rm --gpus all --name ${IMAGE_NAME}-${SHA::12}"
+          REMOTE_CMD+=" -v \"$D\\.env:/app/.env:ro\""
+          REMOTE_CMD+=" -v \"$D\\checkpoints:/app/checkpoints\""
+          REMOTE_CMD+=" -v \"$D\\model_artifacts:/app/model_artifacts\""
+          REMOTE_CMD+=" -v mlops-dvc-cache:/app/.dvc/cache"
+          REMOTE_CMD+=" $TAG"
+
+          echo "Remote command: $REMOTE_CMD"
+          ssh -o StrictHostKeyChecking=no \
+              -o ServerAliveInterval=60 -o ServerAliveCountMax=10 \
+              -i ~/.ssh/id_key \
+              "${WIN_USER}@${WIN_HOST}" "$REMOTE_CMD"

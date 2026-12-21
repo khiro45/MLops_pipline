@@ -74,6 +74,9 @@ after long time of configurations of taiscail and ssh keys i start get familairy
 
 i spent 2 h fixing the conection
 
+
+
+
 i setp the tailscail groups and Oauth it was good concept and makeing our netwrok conection as a tunel and setup policys of what machines can and cant comunicat in tailscail it showed me there is mush in tailscial then i thought it was good  to get look on it  then after the tail scail setup worked
 
 the SSH were most of the issue comes as didint expxect i sepnt time in it more  the mian issue that i faced in it is the windows policys where it look on the Admin groud authrized keys not the users as i used to do  it took me time to find this out but yeah   we move to the next
