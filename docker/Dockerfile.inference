@@ -1,0 +1,44 @@
+# Inference image: runs the FastAPI ONNX inference server
+# Build context = repo root:
+#   docker build -f docker/Dockerfile.inference -t inference:latest .
+#
+# Model files are NOT baked in — mount them as a volume at runtime.
+# This keeps the image small and reusable across model versions.
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+
+# 1. Dependencies only (cached layer)
+COPY src/inference/pyproject.toml src/inference/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    cd src/inference && uv sync --frozen --no-install-project --no-dev 2>/dev/null || \
+    uv pip install --prefix /opt/venv \
+        "fastapi>=0.115.0" \
+        "uvicorn[standard]>=0.30.0" \
+        "onnxruntime>=1.18.0" \
+        "numpy>=1.26.0" \
+        "pydantic>=2.0.0" \
+        "pydantic-settings>=2.0.0"
+
+# 2. Application code
+COPY configs.py ./
+COPY src/inference src/inference
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+
+# Runtime mounts expected:
+#   /app/model_artifacts/onnx    (ONNX model files — stable or canary)
+#   /app/.env                    (optional, inference env overrides)
+CMD ["python", "src/inference/main.py"]

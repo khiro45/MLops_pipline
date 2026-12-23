@@ -74,9 +74,6 @@ after long time of configurations of taiscail and ssh keys i start get familairy
 
 i spent 2 h fixing the conection
 
-
-
-
 i setp the tailscail groups and Oauth it was good concept and makeing our netwrok conection as a tunel and setup policys of what machines can and cant comunicat in tailscail it showed me there is mush in tailscial then i thought it was good  to get look on it  then after the tail scail setup worked
 
 the SSH were most of the issue comes as didint expxect i sepnt time in it more  the mian issue that i faced in it is the windows policys where it look on the Admin groud authrized keys not the users as i used to do  it took me time to find this out but yeah   we move to the next
@@ -85,15 +82,52 @@ ok next  to test the full pipline
 
 work on the docker img build
 
+i tried the pipline again it fialed i think its cause of the my phone hotspot insted of useing ethernate cable as i used to it effeted the netwrok with tailscail
 
-i tried the pipline again it fialed i think its cause of the my phone hotspot insted of useing ethernate cable as i used to it effeted the netwrok with tailscail  
+now for the next step is after training the modle and saveing it in the registery it will have to be fetched and deployed the question is  how the others know that new model is saved  there is so many options  ML low based onces or additional step in the pipline  want to sse them all and each one what they offre to me
 
-
-now for the next step is after training the modle and saveing it in the registery it will have to be fetched and deployed the question is  how the others know that new model is saved  there is so many options  ML low based onces or additional step in the pipline  want to sse them all and each one what they offre to me 
-
-i can use Mlflow trigger or trigger a envvet on github to start deployment pipline after finwiof the last worklow step or  additional step on the preect pipline for deplyment  i will go with github option cause it will be more clean to separte the 2 workflows and keep them on github not each one on its platorme + to make it more fflexible for teams to use it 
+i can use Mlflow trigger or trigger a envvet on github to start deployment pipline after finwiof the last worklow step or  additional step on the preect pipline for deplyment  i will go with github option cause it will be more clean to separte the 2 workflows and keep them on github not each one on its platorme + to make it more fflexible for teams to use it
 
 it will be as mention next after the python last task end i add other one to sent a triigger to the github to satrt a newer pipline where it deploy the model  the thing i can separte them the training rom the deploy servers but i will voide the extra work by doing them both on the same machine after they work i will do it on my labtop for deployment  but it easy to modify just change in the workkow file and the secret vars
 
+i will strat building the backend of it
 
-i will strat building the backend of it 
+finsihed building the backend i made it simple but applyed some optimisation technics like loading the onnx session ad fast api state so the model dont have to be laoded each call and the offfline otpimisation despite  it  will not befite that mush cause it save the optimised model in the cash and the model is in docker sateless so if the conatiner failed it will have ti run the defult optimisations again and not befite from the ofline it can useull if we add in the same backend multi insatnces for each core or if the model we saw its been used little we can offload it and realod it when it require it will be betwen deal  the time and coast of running it on idl  beside that i made the configs shared bwten the train and infrance so no miss underastdning or conflkict can happen (reduce them not remove them )
+
+for the next stape i will try apply complex deplyment like A B tetsing with nginx manualy i konw we can do that via K8 or orthers tools but i want to apply it so i get clear idea about it
+
+for the ngninx part i will take my time learniong and practising it by doing separeted tests and steups from this project so the it be more easy and clear for me then back to this
+
+
+my plan for it will be  
+
+use nginx x setup canary deployment  mixing it and a script so we can increes the % of the new and older version over time 
+
+
+some things i have to istablish  is if i wanted to stop it how am gonna handel the roll out
+the differention betwen request by machine , cookie , request 
+
+
+for the diffrention i will go with req id since my app is only serveing it wont effect me that mush doing it dispate in real cases its not at all cause of the data realted and the difrent taht can happen to it 
+
+i am gfoing with canary deployemn t i know i can load mor ethen one model it to the bakcend but i want to simulate close to real cases even tho this is also possible but not commun 
+
+
+what is wooriying me ios the rolle out where and how if the deplyemnt are not working well or wanted to stop it  the roll back will be aslo a simple script rest the ngix file + kill the process of incress it  i will make it as a script then it can be lunshed based from any palce github workflow or api endpoint  
+
+so the full deployemnt will be as this
+nginx defiend how to diffenti betwen trafic by requerst ID and the % of separtion  
+
+ok  then a cron script read env of the time and step size and keep increes the conf file of ngnix 
+
+and for the roll out other script that kill the process of increes and setp the trafic to 100% , 0 then kill the docker img of the B version 
+
+and in the docker compose file we defien the canary A and B by tages not ports (they sawp ports each time so by tag  is better )
+
+then wghen the canary hit 100% we do swaping  where we kill the A version  and change tags of them and update the config file 
+
+in the compose file we defient the canary A and B 
+
+i was thinking the model should be ffetch from the regityr during the img build or beore i think i will go with before so the build time dosnt go long only for model downloiad 
+
+and the modle will be a volume so we optimise the img  build time to the max

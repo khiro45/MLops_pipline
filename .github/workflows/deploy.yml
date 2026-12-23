@@ -7,32 +7,129 @@ on:
     inputs:
       model_version:
         description: "Model version from MLflow registry"
-        required: false
-        default: "test"
+        required: true
       run_id:
         description: "MLflow run ID"
-        required: false
-        default: "test"
+        required: true
       model_name:
         description: "Model registry name"
         required: false
         default: "fraud-detection-mlp"
 
+env:
+  MLFLOW_TRACKING_URI: ${{ secrets.ML_FLOW_URI }}
+  MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_REPO_OWNER }}
+  MLFLOW_TRACKING_PASSWORD: ${{ secrets.ML_FLOW_TOKEN }}
+
 jobs:
-  deploy:
+  # ── Resolve metadata from dispatch or manual trigger ───────────────
+  resolve:
     runs-on: ubuntu-latest
+    outputs:
+      model_version: ${{ steps.meta.outputs.model_version }}
+      run_id: ${{ steps.meta.outputs.run_id }}
+      model_name: ${{ steps.meta.outputs.model_name }}
     steps:
-      - name: Print trigger info
+      - name: Extract model metadata
+        id: meta
         run: |
-          echo "=== Deploy workflow triggered ==="
-          echo "Event: ${{ github.event_name }}"
           if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            echo "Model Name:    ${{ github.event.client_payload.model_name }}"
-            echo "Model Version: ${{ github.event.client_payload.model_version }}"
-            echo "Run ID:        ${{ github.event.client_payload.run_id }}"
+            echo "model_version=${{ github.event.client_payload.model_version }}" >> "$GITHUB_OUTPUT"
+            echo "run_id=${{ github.event.client_payload.run_id }}" >> "$GITHUB_OUTPUT"
+            echo "model_name=${{ github.event.client_payload.model_name }}" >> "$GITHUB_OUTPUT"
           else
-            echo "Model Name:    ${{ inputs.model_name }}"
-            echo "Model Version: ${{ inputs.model_version }}"
-            echo "Run ID:        ${{ inputs.run_id }}"
+            echo "model_version=${{ inputs.model_version }}" >> "$GITHUB_OUTPUT"
+            echo "run_id=${{ inputs.run_id }}" >> "$GITHUB_OUTPUT"
+            echo "model_name=${{ inputs.model_name }}" >> "$GITHUB_OUTPUT"
           fi
-          echo "=== Deployment would start here ==="
+
+  # ── Build inference image (once, reused for stable and canary) ─────
+  build:
+    runs-on: ubuntu-latest
+    needs: resolve
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build inference image
+        run: |
+          docker build \
+            -f docker/Dockerfile.inference \
+            -t inference:${{ needs.resolve.outputs.model_version }} \
+            -t inference:latest \
+            .
+
+      - name: Save image as artifact
+        run: |
+          docker save inference:${{ needs.resolve.outputs.model_version }} \
+            | gzip > inference-image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inference-image
+          path: inference-image.tar.gz
+          retention-days: 3
+
+  # ── Download model and deploy canary on the server ─────────────────
+  deploy-canary:
+    runs-on: self-hosted
+    needs: [resolve, build]
+    env:
+      MODEL_VERSION: ${{ needs.resolve.outputs.model_version }}
+      RUN_ID: ${{ needs.resolve.outputs.run_id }}
+      MODEL_NAME: ${{ needs.resolve.outputs.model_name }}
+      CANARY_STEP_INTERVAL: ${{ vars.CANARY_STEP_INTERVAL || '1800' }}
+      CANARY_STEP_INCREMENT: ${{ vars.CANARY_STEP_INCREMENT || '10' }}
+      CANARY_START_WEIGHT: ${{ vars.CANARY_START_WEIGHT || '10' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: inference-image
+
+      - name: Load image
+        run: docker load < inference-image.tar.gz
+
+      - name: Install MLflow CLI
+        run: pip install mlflow
+
+      - name: Download model from registry
+        run: |
+          echo "Downloading model: $MODEL_NAME version $MODEL_VERSION (run: $RUN_ID)"
+          mkdir -p models/canary
+          mlflow artifacts download \
+            --run-id "$RUN_ID" \
+            --artifact-path model \
+            --dst-path models/canary
+
+          # Flatten: move ONNX files to canary root
+          find models/canary -name "*.onnx" -exec cp {} models/canary/ \;
+          find models/canary -name "*.onnx.data" -exec cp {} models/canary/ \;
+          echo "Model files downloaded:"
+          ls -la models/canary/
+
+      - name: Start canary container
+        run: |
+          cd docker
+          CANARY_TAG=$MODEL_VERSION docker compose --profile canary up -d inference-canary
+
+      - name: Wait for canary health check
+        run: |
+          echo "Waiting for canary to be healthy..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8001/health > /dev/null 2>&1; then
+              echo "Canary is healthy"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Canary failed health check — aborting"
+          cd docker && docker compose --profile canary stop inference-canary
+          exit 1
+
+      - name: Start canary promotion
+        run: |
+          chmod +x deploy/canary_promote.sh
+          nohup deploy/canary_promote.sh > deploy/canary_promote.log 2>&1 &
+          echo "Promotion started in background (PID: $!)"
+          echo "Schedule: every ${CANARY_STEP_INTERVAL}s, +${CANARY_STEP_INCREMENT}%"
