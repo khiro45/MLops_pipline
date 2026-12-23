@@ -130,4 +130,8 @@ in the compose file we defient the canary A and B
 
 i was thinking the model should be ffetch from the regityr during the img build or beore i think i will go with before so the build time dosnt go long only for model downloiad 
 
-and the modle will be a volume so we optimise the img  build time to the max
+and the modle will be a volume so we optimise the img  build time to the max 
+
+ i linked them  
+
+now i am adding the loggin and monitoring simple one didnt go to mush details i used them only to say they exsist in the project and aware of thier use and importence  i am gonna be honest i got tierd of thie project for those 60 days i think i am exsisting to end it so didint focus as the rest o the parts on them

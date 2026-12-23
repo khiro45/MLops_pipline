@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from configs import config
 from core.model_loader import load_model
 from api.routes import health_router, predict_router
+from prometheus_fastapi_instrumentator import Instrumentator
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("inference")
@@ -39,6 +40,8 @@ app = FastAPI(
 
 app.include_router(health_router)
 app.include_router(predict_router)
+
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 
 # ── Entry point ──────────────────────────────────────────────────────
