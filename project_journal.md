@@ -98,40 +98,67 @@ for the next stape i will try apply complex deplyment like A B tetsing with ngin
 
 for the ngninx part i will take my time learniong and practising it by doing separeted tests and steups from this project so the it be more easy and clear for me then back to this
 
+my plan for it will be
 
-my plan for it will be  
-
-use nginx x setup canary deployment  mixing it and a script so we can increes the % of the new and older version over time 
-
+use nginx x setup canary deployment  mixing it and a script so we can increes the % of the new and older version over time
 
 some things i have to istablish  is if i wanted to stop it how am gonna handel the roll out
-the differention betwen request by machine , cookie , request 
+the differention betwen request by machine , cookie , request
 
+for the diffrention i will go with req id since my app is only serveing it wont effect me that mush doing it dispate in real cases its not at all cause of the data realted and the difrent taht can happen to it
 
-for the diffrention i will go with req id since my app is only serveing it wont effect me that mush doing it dispate in real cases its not at all cause of the data realted and the difrent taht can happen to it 
+i am gfoing with canary deployemn t i know i can load mor ethen one model it to the bakcend but i want to simulate close to real cases even tho this is also possible but not commun
 
-i am gfoing with canary deployemn t i know i can load mor ethen one model it to the bakcend but i want to simulate close to real cases even tho this is also possible but not commun 
-
-
-what is wooriying me ios the rolle out where and how if the deplyemnt are not working well or wanted to stop it  the roll back will be aslo a simple script rest the ngix file + kill the process of incress it  i will make it as a script then it can be lunshed based from any palce github workflow or api endpoint  
+what is wooriying me ios the rolle out where and how if the deplyemnt are not working well or wanted to stop it  the roll back will be aslo a simple script rest the ngix file + kill the process of incress it  i will make it as a script then it can be lunshed based from any palce github workflow or api endpoint
 
 so the full deployemnt will be as this
-nginx defiend how to diffenti betwen trafic by requerst ID and the % of separtion  
+nginx defiend how to diffenti betwen trafic by requerst ID and the % of separtion
 
-ok  then a cron script read env of the time and step size and keep increes the conf file of ngnix 
+ok  then a cron script read env of the time and step size and keep increes the conf file of ngnix
 
-and for the roll out other script that kill the process of increes and setp the trafic to 100% , 0 then kill the docker img of the B version 
+and for the roll out other script that kill the process of increes and setp the trafic to 100% , 0 then kill the docker img of the B version
 
 and in the docker compose file we defien the canary A and B by tages not ports (they sawp ports each time so by tag  is better )
 
-then wghen the canary hit 100% we do swaping  where we kill the A version  and change tags of them and update the config file 
+then wghen the canary hit 100% we do swaping  where we kill the A version  and change tags of them and update the config file
 
-in the compose file we defient the canary A and B 
+in the compose file we defient the canary A and B
 
-i was thinking the model should be ffetch from the regityr during the img build or beore i think i will go with before so the build time dosnt go long only for model downloiad 
+i was thinking the model should be ffetch from the regityr during the img build or beore i think i will go with before so the build time dosnt go long only for model downloiad
 
-and the modle will be a volume so we optimise the img  build time to the max 
+and the modle will be a volume so we optimise the img  build time to the max
 
- i linked them  
+ i linked them
 
 now i am adding the loggin and monitoring simple one didnt go to mush details i used them only to say they exsist in the project and aware of thier use and importence  i am gonna be honest i got tierd of thie project for those 60 days i think i am exsisting to end it so didint focus as the rest o the parts on them
+
+afte rfinsihing all of that i can start wokring on the Distrubuted training
+
+to reframe the things this is a personal project to apply conepcts i learned
+
+to this point every thing avoided to be over engniering as possible based on my konwlage and view during the dev of this project
+
+for the DDP part i want to add it as extra thing not nessery  so no one come to me and start yapping about the over egniniering
+
+one thing i just remmbered i didnt hande the fails during training its just fail and satrt over when i reste it  with perfect
+
+for the reatirn pipline line
+
+it will be as this
+
+model with its meta data is running in infrace then we run it like a the firs one just we satrt from the already saved copy of it in torch format  the thing is the data weher to save it and what to saved in my conetxt i can use a cloud buckt or a features store ahndeling the data collection is not my task how we fill them so i will skip them
+
+then after that we use the exsisting deployment piplne since most of the composntes are sparaeted well they can be re used
+
+i will avoide it for now want to realse the project as it is (the only messing pice is the DDP  i will chose to go deep in it then do it as it should rather then doing it on hight levl knowlage  like i can do it but want to explore it more )
+
+
+for now i will pusblish it as it is and then i will add what missing  
+
+till now what missiing  the retraing pipline noot complete  
+
+the DDP 
+
+featuires store  i will abonden it 
+
+perprossing  handling

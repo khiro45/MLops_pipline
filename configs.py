@@ -10,7 +10,7 @@ class TrainingSettings(BaseSettings):
     ML_flow_token: str = ""
     mlflow_repo_owner: str = ""
 
-    # prefect orchestartion
+    # prefect orchestration
     PREFECT_API_URL: str = ""
     PREFECT_API_KEY: str = ""
 
@@ -30,7 +30,7 @@ class TrainingSettings(BaseSettings):
     test_size: float = 0.2
     seed: int = 42
    
-    # expiremnets meta data 
+    # experiments metadata
     experiment_name :str = 'test_1'
     experiment_description: str  = "just tests"
     run_description: str  = ''

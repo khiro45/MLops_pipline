@@ -98,9 +98,9 @@ def benchmark_task(onnx_path: str):
     )
 
     logger.info(
-        f"Benchmarks: p95={results.p95_infrace_time:.2f}ms | "
-        f"RAM={results.model_ram_foot_print:.1f}MB | "
-        f"mean={results.mean_infrace_time:.2f}ms"
+        f"Benchmarks: p95={results.p95_inference_time:.2f}ms | "
+        f"RAM={results.model_ram_footprint:.1f}MB | "
+        f"mean={results.mean_inference_time:.2f}ms"
     )
     return results
 
@@ -108,8 +108,8 @@ def benchmark_task(onnx_path: str):
 @task(name="validate-benchmarks")
 def validate_benchmarks_task(benchmark_results):
     logger = get_run_logger()
-    p95 = benchmark_results.p95_infrace_time
-    ram = benchmark_results.model_ram_foot_print
+    p95 = benchmark_results.p95_inference_time
+    ram = benchmark_results.model_ram_footprint
 
     if config.pipeline.require_human_validation:
         logger.info(
@@ -299,6 +299,8 @@ def register_task(onnx_path: str):
         f"Registering model as '{config.pipeline.model_registry_name}'..."
     )
 
+    pytorch_registry_name = f"{config.pipeline.model_registry_name}-pytorch"
+
     with mlflow.start_run(run_name="model-registration"):
         for subdir in [config.pipeline.weights_dir, config.pipeline.eval_dir]:
             if os.path.isdir(subdir):
@@ -315,8 +317,36 @@ def register_task(onnx_path: str):
             registered_model_name=config.pipeline.model_registry_name,
         )
 
+        tuned_weights = os.path.join(config.pipeline.weights_dir, "tuned_weights.pt")
+        if os.path.isfile(tuned_weights):
+            pytorch_model = Model(input_dim=config.inference.input_dim)
+            pytorch_model.load_state_dict(
+                torch.load(tuned_weights, map_location="cpu", weights_only=True)
+            )
+            mlflow.pytorch.log_model(
+                pytorch_model,
+                artifact_path="pytorch_model",
+                registered_model_name=pytorch_registry_name,
+            )
+            logger.info(f"PyTorch weights registered as '{pytorch_registry_name}'")
+
+        version = registered.registered_model_version
+        client = mlflow.tracking.MlflowClient()
+        client.set_model_version_tag(
+            config.pipeline.model_registry_name,
+            version,
+            "base_version",
+            version,
+        )
+        client.set_model_version_tag(
+            config.pipeline.model_registry_name,
+            version,
+            "git_commit",
+            config.training.git_commit_hash,
+        )
+
     logger.info(
-        f"Model registered: v{registered.registered_model_version} (run: {registered.run_id})"
+        f"Model registered: v{version} (run: {registered.run_id})"
     )
     return registered
 

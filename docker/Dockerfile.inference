@@ -17,17 +17,10 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# 1. Dependencies only (cached layer)
-COPY src/inference/pyproject.toml src/inference/
+# 1. Dependencies only (cached layer, rebuilt only when the lockfile changes)
+COPY src/inference/pyproject.toml src/inference/uv.lock src/inference/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    cd src/inference && uv sync --frozen --no-install-project --no-dev 2>/dev/null || \
-    uv pip install --prefix /opt/venv \
-        "fastapi>=0.115.0" \
-        "uvicorn[standard]>=0.30.0" \
-        "onnxruntime>=1.18.0" \
-        "numpy>=1.26.0" \
-        "pydantic>=2.0.0" \
-        "pydantic-settings>=2.0.0"
+    cd src/inference && uv sync --frozen --no-install-project --no-dev
 
 # 2. Application code
 COPY configs.py ./

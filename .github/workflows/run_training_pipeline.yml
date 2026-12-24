@@ -47,6 +47,6 @@ jobs:
 
                 echo "=== Launching training pipeline (detached) ==="
                 cd src/training/train
-                nohup python pipline.py > /tmp/pipeline.log 2>&1 &
+                nohup python pipeline.py > /tmp/pipeline.log 2>&1 &
                 echo "Pipeline launched with PID $! — tracking via Prefect"
               '

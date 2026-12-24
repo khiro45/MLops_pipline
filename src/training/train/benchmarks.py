@@ -10,15 +10,15 @@ from pydantic import BaseModel, Field
 
 class BenchMarksResults(BaseModel):
     loading_time: float
-    model_ram_foot_print: float
-    avrg_infrace_time: float
-    mix_infrace_time: float
-    max__infrace_time: float
-    mean_infrace_time: float
-    mid_infrace_time: float
-    p50_infrace_time: float
-    p90_infrace_time: float
-    p95_infrace_time: float
+    model_ram_footprint: float
+    avg_inference_time: float
+    min_inference_time: float
+    max_inference_time: float
+    mean_inference_time: float
+    median_inference_time: float
+    p50_inference_time: float
+    p90_inference_time: float
+    p95_inference_time: float
     latency_graph_path: Optional[str] = None
 
 
@@ -61,7 +61,7 @@ def run_benchmarks(
         ram_during.append(process.memory_info().rss / (1024 * 1024))
 
     latencies_arr = np.array(latencies)
-    model_ram_foot_print = max(0.0, max(ram_during) - ram_before)
+    model_ram_footprint = max(0.0, max(ram_during) - ram_before)
 
     # 3. Compute statistics
     min_time = float(np.min(latencies_arr))
@@ -97,14 +97,14 @@ def run_benchmarks(
 
     return BenchMarksResults(
         loading_time=loading_time,
-        model_ram_foot_print=model_ram_foot_print,
-        avrg_infrace_time=mean_time,
-        mix_infrace_time=min_time,
-        max__infrace_time=max_time,
-        mean_infrace_time=mean_time,
-        mid_infrace_time=median_time,
-        p50_infrace_time=p50_time,
-        p90_infrace_time=p90_time,
-        p95_infrace_time=p95_time,
+        model_ram_footprint=model_ram_footprint,
+        avg_inference_time=mean_time,
+        min_inference_time=min_time,
+        max_inference_time=max_time,
+        mean_inference_time=mean_time,
+        median_inference_time=median_time,
+        p50_inference_time=p50_time,
+        p90_inference_time=p90_time,
+        p95_inference_time=p95_time,
         latency_graph_path=saved_graph_path,
     )

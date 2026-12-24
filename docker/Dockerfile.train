@@ -1,4 +1,4 @@
-# Training image: runs the Prefect training pipeline (src/training/train/pipline.py)
+# Training image: runs the Prefect training pipeline (src/training/train/pipeline.py)
 # Build context = repo root:
 #   docker build -f docker/Dockerfile.train -t mlops-train .
 FROM python:3.12-slim
@@ -37,4 +37,4 @@ ENV GIT_COMMIT=${GIT_COMMIT}
 #   /app/checkpoints          (training checkpoints, survive container restarts)
 #   /app/model_artifacts      (weights / onnx / eval outputs)
 #   /app/.dvc/cache           (optional, speeds up repeated dvc pull)
-CMD ["python", "src/training/train/pipline.py"]
+CMD ["python", "src/training/train/pipeline.py"]
