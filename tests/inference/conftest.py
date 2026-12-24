@@ -1,14 +1,8 @@
 import os
-import sys
-import shutil
 
 import numpy as np
 import torch
 import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src", "training", "train"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "src", "inference"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from model import FraudDetectionMLP
 from model_optimise import export_model_to_onnx

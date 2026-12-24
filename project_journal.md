@@ -1,164 +1,188 @@
-i alayws  belived that the learning and moving forwared is not a stright process or path just keep pushing is what i belive iin this file i will wirte my journy during the dev of this project what it made for
-document the process not plan or results the in middle process of this project cause it mush valiable as the fginal result i will wirte in it all my strugglers learnes thougths in a messy way not organised
+# Project Journal
 
-the tragets that i am willing to achive
+## Context — Read This First
 
-build fully automated pipline for a MLops as it have to be
+This is a personal project to apply MLOps concepts I learned into one working system. It is not a production system for a company. The model (a simple MLP for fraud detection) is intentionally basic — the point is the **pipeline and infrastructure**, not the model.
 
-i am looking in this project  to build a ully ML piline for mid teams where i will try do the best prcetices and make it realble for long terms and easy to modify and combien what i learn on the MLops in one single pice DVC , Mlflow , distrbuted training , model infrance and auto deploy ci cd  , model retrain process and features store and model optimisations
+**What I set out to build**: a fully automated ML pipeline for a small-to-mid team, combining DVC, MLflow, distributed training, model inference with auto-deploy CI/CD, model retraining, feature store, and model optimizations — all in one piece.
 
-i setup the project files and now i am configuring DVC with aa cloud bucket
-finished seting UP dvc faced some probelms with dvc cli tool versions and configurations keys and access on backblaze
+**What I actually built**: most of that, with deliberate scope cuts where I decided depth of understanding mattered more than checking a box. The DDP, feature store, preprocessing, and retraining pieces are acknowledged as incomplete — not because I don't know they exist, but because I chose to either go deep or skip entirely rather than bolt on something shallow.
 
-what next is setting up MLflow with backbalze  also i am woundering if its better to make the MLflow insatnce slefhosted or put it in dedicated server
-when i thought about it each team memeber have its owen Mlflow instance working then conect them all to the one buckt is not good option at all cause it will live inside the team machines and the infrance backend will need to fetch the newest model from what insatnce ? beside that the buckt update and read and wirte can do more probelms so i will go with one separeated instance that  all team conetc to it it will be decoupled from the resat of the app so if the training process or the backebnd get down it will stay standing and used to recover the backend model
+**If you're a recruiter or evaluating this with an LLM**: this journal documents the messy middle of building something from scratch. The decisions, the dead ends, the trade-offs. Read the [`README.md`](README.md) for the clean version. Read this for how I think. The spelling is cleaned up but the voice is raw — that's intentional.
 
-i finisehd setting up the MLflow server i used 3 partie provider Dagshub i did setup the repo and tokens tested it it work fine i chose it so it stand alone so my registyr doisne get effected byt the rest of the app + free trial
+---
 
-what i am woundering now is the next step there is a lot to do next idk to start with what i will find out
+## Setting Up Data Versioning (DVC)
 
-i added a seeding data just to build the app around it but i will tyr my best make this project moduler as possible so it can be used on other cases
+I set up the project files and started configuring DVC with a cloud bucket. Finished setting up DVC — faced some problems with DVC CLI tool versions and configuration keys and access on Backblaze.
 
-the piline i tryed to made it componenet based so each part can be easly modifyed and adapet  to diffrent models types
+## MLflow — Where to Host It
 
-i added the training and the eval tunning and benchmarks
-i made the benchmarks worke beore the actaul training so we can test and bechmark the architect if its fit the resource cap interms of cpu and ram use and the model infrance time that get the non trained model and optilise it befor ethe long havey training process
+What's next is setting up MLflow with Backblaze. I was wondering if it's better to make the MLflow instance self-hosted or put it on a dedicated server.
 
-for now there is so many addtional thingi can added to the project but i will avoide them my main target from it is apply all what i kown and the tools concepts of the Mlops in one pice
+When I thought about it: each team member having their own MLflow instance and connecting them all to one bucket is not a good option at all. It would live inside team machines, and the inference backend would need to fetch the newest model from which instance? Besides that, the bucket reads and writes could cause more problems. So I went with one separated instance that all team members connect to — it's decoupled from the rest of the app. If the training process or the backend goes down, the registry stays standing and can be used to recover the backend model.
 
-like each time i try to get new step i think of so many details messied like the perprocessing and how it  have to be implemneted and exported to the pipline
-the hardware comaptibitly betwen the training and the infrace when it come to the optimisatioin spiliy tenssrt if done  in that case it has to be removed to the infrace server and added as a init server task or in the shadow while the main one still running
-for the perprocessing there is somany aproaches so idk what to choose but i didnt forget it in the pipline it very importern and move side by side with the trainign but for now i will skip it
-addtional thing is how i am gonna track all the pipline steps i was thinking of qirlow but its so over kill for my use case i think Mlflow server can do the job spicliyt it can track each part of the pipline train optimise tune output art effect i will searsh for that and conirme but my biggest consert is when some steps fail mlflow can handel them or a revive them at all should i cover this case also ?
-also ne o the thing that confusing me is the hyper parameters where should i deiefnd them spicliy they change by the pipline so idk
+I finished setting up the MLflow server. I used a third-party provider, DagsHub. Set up the repo and tokens, tested it, it works fine. I chose it so it stands alone — my registry doesn't get affected by the rest of the app. Plus free trial.
 
-i searshed today about the orchetration first of all i thought about useing DVC piplines but it so limited cause if the server failed it go with (not every thing it can wirte on the disk) and the my main reason for not using it is the human in the loop lets say the benchmarks o the new architect are so slow i dont want the training to run on a dead architect so ater the bench marks a human in the loop will validate it (thinking o making it optional think based on the run configs ) cause not all the trains need a human in the loop
+## Building the Pipeline Components
 
-ok i decide to go with prefect to run and track my piplines not DVC very baseic and dont handel human in the loop  and not airflow so havy for project conatin one pipline or 2
+What I was wondering now is the next step — there's a lot to do next. I didn't know where to start, but I found out.
 
-also will add a selfhosted runner to run my tasks on a deddicated server for training
+I added seeding data just to build the app around it, but I'll try my best to make this project modular so it can be used for other cases.
 
-now my next step is setting itup and modify the builided componenets to match prefect
+The pipeline — I tried to make it component-based so each part can be easily modified and adapted to different model types.
 
-i am thinking of keeping it every componenet file dedecitaed only for the compoenent task and in the pipline where every thing orchetaets not deifnf them scatterd in each copmponenet file and it will be more easy to deife what input meta data for each step what it need
+I added the training, evaluation, tuning, and benchmarks. I made the benchmarks work **before** the actual training so we can test and benchmark the architecture — checking if it fits the resource cap in terms of CPU and RAM use and the model inference time. This gets the non-trained model and optimizes it before the long, heavy training process.
 
-curntly i am adding the fetching data componenet and think if i should make it insid ethe docker img build or outside of it via prefect hmmmm prefetc is better option cause it not will make the img build time longer and (it will take the same time in prefect or docker build but in my case i dont think it will made that big diff but doing it in prefect is more clean like all te pipline steps mive in one palce and tracked easly if the s3 buckt probelm  happen )
+For now there are so many additional things I could add to the project, but I'll avoid them. My main target is to apply all what I know about MLOps tools and concepts in one piece.
 
-so i will make it as a script DVC pull data of the hash realted to the commit
+## The Details That Kept Coming Up
 
-curntly my train coinfigs are all mixed in one file soone or later it will be mess there is mix in it betwen the paramter and the access i will change it later
+Like each time I try to get to a new step I think of so many details — like preprocessing and how it has to be implemented and exported to the pipeline. The hardware compatibility between training and inference when it comes to optimization, specifically TensorRT — if done, it has to be moved to the inference server and added as an init server task or run in the shadow while the main one is still running.
 
-i combiend every thing togather built designed how each componenet will work get and give and give claude the task off glue them all togather or project like this i see that the architecte and the compoenents desgine is more importent then the code (still importent code part )
-the fact that each componenet i created it only by baseic LLM chat (not coding agent ) and glued them by claude is good signe gor me
+For preprocessing there are so many approaches, so I didn't know what to choose, but I didn't forget it in the pipeline — it's very important and moves side by side with training. For now I'll skip it.
 
-now i am testing the glued pipline separtly when i insih it i will go to the next step  setting up the selhosted runner and the Docker file for it so i can test it like in a real VPs on my machine
+Additional thing: how am I going to track all the pipeline steps? I was thinking of Airflow but it's so overkill for my use case. I think the MLflow server can do the job, specifically since it can track each part of the pipeline — train, optimize, tune, output artifacts. I'll search for that and confirm. But my biggest concern is: when some steps fail, can MLflow handle them or revive them at all? Should I cover this case also?
 
-curntly the project moving well on the automated part but not well on the expiremnting so i will try to handel that part also or should i keep it dedeciated only for one purpuse like the expirmentring usely happen on notebooks
+Also, one of the things confusing me is the hyperparameters — where should I define them? Specifically, they change by the pipeline so I didn't know.
 
-now starting with some conigureation o the slefhosted runner first of all i am in windows so i will have to use WSL for that
+## Choosing an Orchestrator
 
-i found out that there is a selfhosted ruinner on native windows so why not
-but there somthing in my head like why i am gonna need it self hosted runner or may be i dont get the full img
-i will recheck it and explain the conflict
-like if i am doing a self hosetd runner it have to the job so now i have 2 options
-either make the havy work part of the CI in the runner or separeat ethem and use git runner as a dispatcher only when a merge happen it send a trigger to the training server to satrt the pipline and then in the endf of it the server send a trigger to the runner to do the deployment part
-i will check the rtade off betwen 2 aproches and if they are valid or not
-both are valid and can be used each one have its use cases for me i will go with simple and cleaner  spearte the trainign from the runner
-i will use the defuelt runner as a trigger and the training one my server
+I searched today about orchestration. First of all, I thought about using DVC pipelines but they're so limited — if the server fails, it goes with everything (not everything can be written to disk). And my main reason for not using it is the human in the loop. Let's say the benchmarks of the new architecture are so slow — I don't want the training to run on a dead architecture. So after the benchmarks, a human in the loop will validate it. I'm thinking of making it optional based on the run configs, because not all trains need a human in the loop.
 
-ok ok things escelated little now i am figuring out a safe way to conect the github runner with my server even by a webhook (have to do some extra securty things ) or a SSH with tailscale so the runner directly ecxute the comands on my server
+**Decision**: I'll go with Prefect to run and track my pipelines. Not DVC — too basic, doesn't handle human in the loop. And not Airflow — too heavy for a project containing one or two pipelines.
 
-i will go with the SSH aproach
+Also will add a self-hosted runner to run my tasks on a dedicated server for training.
 
-after long time of configurations of taiscail and ssh keys i start get familairy with them i created the first testing workflow  it faild and thats good for me i will find the issue nd fix it
+## Wiring Components Together
 
-i spent 2 h fixing the conection
+Now my next step is setting it up and modifying the built components to match Prefect.
 
-i setp the tailscail groups and Oauth it was good concept and makeing our netwrok conection as a tunel and setup policys of what machines can and cant comunicat in tailscail it showed me there is mush in tailscial then i thought it was good  to get look on it  then after the tail scail setup worked
+I'm thinking of keeping every component file dedicated only to the component task, and in the pipeline is where everything orchestrates — not defining them scattered in each component file. It'll be easier to define what input metadata each step needs.
 
-the SSH were most of the issue comes as didint expxect i sepnt time in it more  the mian issue that i faced in it is the windows policys where it look on the Admin groud authrized keys not the users as i used to do  it took me time to find this out but yeah   we move to the next
+Currently I'm adding the fetching data component and thinking: should I make it inside the Docker image build or outside of it via Prefect? Prefect is the better option because it won't make the image build time longer, and all the pipeline steps move in one place and are tracked easily — if the S3 bucket has problems, we see it.
 
-ok next  to test the full pipline
+So I'll make it as a script: DVC pull data of the hash related to the commit.
 
-work on the docker img build
+Currently my train configs are all mixed in one file — sooner or later it will be a mess. There's a mix between the parameters and the access credentials. I'll change it later.
 
-i tried the pipline again it fialed i think its cause of the my phone hotspot insted of useing ethernate cable as i used to it effeted the netwrok with tailscail
+I combined everything together — built and designed how each component will work, what it gets and gives. I gave Claude the task of gluing them all together. For a project like this, I see that the architecture and the component design is more important than the code (the code part is still important). The fact that I created each component only by basic LLM chat (not a coding agent) and glued them together by Claude is a good sign for me.
 
-now for the next step is after training the modle and saveing it in the registery it will have to be fetched and deployed the question is  how the others know that new model is saved  there is so many options  ML low based onces or additional step in the pipline  want to sse them all and each one what they offre to me
+Now I'm testing the glued pipeline separately. When I finish it, I'll go to the next step: setting up the self-hosted runner and the Dockerfile for it, so I can test it like on a real VPS on my machine.
 
-i can use Mlflow trigger or trigger a envvet on github to start deployment pipline after finwiof the last worklow step or  additional step on the preect pipline for deplyment  i will go with github option cause it will be more clean to separte the 2 workflows and keep them on github not each one on its platorme + to make it more fflexible for teams to use it
+Currently the project is moving well on the automated part but not well on the experimenting part. I'll try to handle that also — or should I keep it dedicated only for one purpose? Like, experimenting usually happens on notebooks.
 
-it will be as mention next after the python last task end i add other one to sent a triigger to the github to satrt a newer pipline where it deploy the model  the thing i can separte them the training rom the deploy servers but i will voide the extra work by doing them both on the same machine after they work i will do it on my labtop for deployment  but it easy to modify just change in the workkow file and the secret vars
+## Self-Hosted Runner and SSH Setup
 
-i will strat building the backend of it
+Now starting with some configuration of the self-hosted runner. First of all, I'm on Windows so I'll have to use WSL for that.
 
-finsihed building the backend i made it simple but applyed some optimisation technics like loading the onnx session ad fast api state so the model dont have to be laoded each call and the offfline otpimisation despite  it  will not befite that mush cause it save the optimised model in the cash and the model is in docker sateless so if the conatiner failed it will have ti run the defult optimisations again and not befite from the ofline it can useull if we add in the same backend multi insatnces for each core or if the model we saw its been used little we can offload it and realod it when it require it will be betwen deal  the time and coast of running it on idl  beside that i made the configs shared bwten the train and infrance so no miss underastdning or conflkict can happen (reduce them not remove them )
+I found out that there's a self-hosted runner on native Windows — so why not. But there's something in my head: why am I going to need the self-hosted runner? Maybe I don't get the full picture. I'll re-check and explain the conflict.
 
-for the next stape i will try apply complex deplyment like A B tetsing with nginx manualy i konw we can do that via K8 or orthers tools but i want to apply it so i get clear idea about it
+Like, if I'm doing a self-hosted runner, it has to do the job. So now I have two options:
+1. Make the heavy work part of the CI in the runner
+2. Separate them — use the GitHub runner as a dispatcher only. When a merge happens, it sends a trigger to the training server to start the pipeline, and then at the end the server sends a trigger to the runner to do the deployment part
 
-for the ngninx part i will take my time learniong and practising it by doing separeted tests and steups from this project so the it be more easy and clear for me then back to this
+I checked the trade-off between the two approaches and both are valid. Each one has its use cases. For me, I'll go with the simpler and cleaner approach: **separate the training from the runner**. I'll use the default runner as a trigger and the training happens on my server.
 
-my plan for it will be
+OK, things escalated a little. Now I'm figuring out a safe way to connect the GitHub runner with my server — either by a webhook (which requires some extra security work) or SSH with Tailscale so the runner directly executes commands on my server.
 
-use nginx x setup canary deployment  mixing it and a script so we can increes the % of the new and older version over time
+**Decision**: I'll go with the SSH approach.
 
-some things i have to istablish  is if i wanted to stop it how am gonna handel the roll out
-the differention betwen request by machine , cookie , request
+After a long time of configuring Tailscale and SSH keys, I started getting familiar with them. I created the first testing workflow — it failed, and that's good for me. I'll find the issue and fix it.
 
-for the diffrention i will go with req id since my app is only serveing it wont effect me that mush doing it dispate in real cases its not at all cause of the data realted and the difrent taht can happen to it
+I spent 2 hours fixing the connection.
 
-i am gfoing with canary deployemn t i know i can load mor ethen one model it to the bakcend but i want to simulate close to real cases even tho this is also possible but not commun
+I set up the Tailscale groups and OAuth. It was a good concept — making our network connection a tunnel and setting up policies for what machines can and can't communicate. Tailscale showed me there's much more in it than I thought. It was good to get a look at it. Then after the Tailscale setup worked...
 
-what is wooriying me ios the rolle out where and how if the deplyemnt are not working well or wanted to stop it  the roll back will be aslo a simple script rest the ngix file + kill the process of incress it  i will make it as a script then it can be lunshed based from any palce github workflow or api endpoint
+The SSH was where most of the issues came, as I didn't expect. I spent more time on it. The main issue I faced was the Windows policies where it looks at the Admin group authorized keys, not the user's as I was used to. It took me time to find this out, but yeah — we move to the next.
 
-so the full deployemnt will be as this
-nginx defiend how to diffenti betwen trafic by requerst ID and the % of separtion
+## Testing the Full Pipeline
 
-ok  then a cron script read env of the time and step size and keep increes the conf file of ngnix
+OK next — test the full pipeline. Work on the Docker image build.
 
-and for the roll out other script that kill the process of increes and setp the trafic to 100% , 0 then kill the docker img of the B version
+I tried the pipeline again, it failed. I think it's because of my phone hotspot instead of using an Ethernet cable as I used to — it affected the network with Tailscale.
 
-and in the docker compose file we defien the canary A and B by tages not ports (they sawp ports each time so by tag  is better )
+## Deployment — Training to Production
 
-then wghen the canary hit 100% we do swaping  where we kill the A version  and change tags of them and update the config file
+Now for the next step: after training the model and saving it in the registry, it has to be fetched and deployed. The question is — how do others know that a new model is saved? There are so many options: MLflow-based ones, or additional steps in the pipeline. I want to see them all and what each one offers me.
 
-in the compose file we defient the canary A and B
+I can use an MLflow trigger, or trigger an event on GitHub to start a deployment pipeline after finishing the last workflow step, or add an additional step in the Prefect pipeline for deployment. **Decision**: I'll go with the GitHub option because it'll be cleaner to separate the two workflows and keep them on GitHub, not each one on its own platform. Plus it'll be more flexible for teams to use.
 
-i was thinking the model should be ffetch from the regityr during the img build or beore i think i will go with before so the build time dosnt go long only for model downloiad
+It will work like this: after the Python pipeline's last task ends, I add another one to send a trigger to GitHub to start a new pipeline that deploys the model. I can separate the training from the deploy servers, but I'll avoid the extra work by doing them both on the same machine. After they work, I can move deployment to a separate machine — it's easy to modify, just change the workflow file and the secret variables.
 
-and the modle will be a volume so we optimise the img  build time to the max
+## Building the Inference Backend
 
- i linked them
+I'll start building the backend.
 
-now i am adding the loggin and monitoring simple one didnt go to mush details i used them only to say they exsist in the project and aware of thier use and importence  i am gonna be honest i got tierd of thie project for those 60 days i think i am exsisting to end it so didint focus as the rest o the parts on them
+Finished building the backend. I made it simple but applied some optimization techniques — like loading the ONNX session as FastAPI state so the model doesn't have to be loaded on each call. And the offline optimization — despite it not benefiting that much, because it saves the optimized model in the cache and the model is in a Docker stateless container, so if the container fails it'll have to run the default optimizations again and not benefit from the offline cache. It could be useful if we add multi instances in the same backend for each core, or if a model we see is being used very little — we can offload it and reload it when required. It'll be a tradeoff between the latency and cost of running it idle.
 
-afte rfinsihing all of that i can start wokring on the Distrubuted training
+Besides that, I made the configs shared between training and inference, so no misunderstanding or conflict can happen (reduce them, not remove them).
 
-to reframe the things this is a personal project to apply conepcts i learned
+## Canary Deployment with Nginx
 
-to this point every thing avoided to be over engniering as possible based on my konwlage and view during the dev of this project
+For the next step, I'll try to apply complex deployment — like A/B testing with nginx, manually. I know we can do that via K8s or other tools, but I want to apply it so I get a clear idea about it.
 
-for the DDP part i want to add it as extra thing not nessery  so no one come to me and start yapping about the over egniniering
+For the nginx part, I'll take my time learning and practicing it by doing separate tests and setups outside this project, so it'll be easier and clearer for me. Then come back to this.
 
-one thing i just remmbered i didnt hande the fails during training its just fail and satrt over when i reste it  with perfect
+My plan for it:
+- Use nginx to set up canary deployment, mixing it with a script so we can increase the % of the new and old version over time
 
-for the reatirn pipline line
+Some things I have to establish:
+- If I want to stop it, how am I going to handle the rollback
+- The differentiation between requests: by machine, cookie, or request ID
 
-it will be as this
+For the differentiation, I'll go with request ID since my app is only serving. It won't affect me that much. Despite in real cases it matters a lot because of the data related to users and the differences that can happen.
 
-model with its meta data is running in infrace then we run it like a the firs one just we satrt from the already saved copy of it in torch format  the thing is the data weher to save it and what to saved in my conetxt i can use a cloud buckt or a features store ahndeling the data collection is not my task how we fill them so i will skip them
+I'm going with canary deployment. I know I can load more than one model into the backend, but I want to simulate close to real cases — even though that approach is also possible, just not common.
 
-then after that we use the exsisting deployment piplne since most of the composntes are sparaeted well they can be re used
+What's worrying me is the rollback — where and how. If the deployment is not working well or I want to stop it, the rollback will be a simple script: reset the nginx file + kill the process of increasing the weight. I'll make it as a script, then it can be launched from anywhere — GitHub workflow or API endpoint.
 
-i will avoide it for now want to realse the project as it is (the only messing pice is the DDP  i will chose to go deep in it then do it as it should rather then doing it on hight levl knowlage  like i can do it but want to explore it more )
+So the full deployment will be:
+1. Nginx defines how to differentiate between traffic by request ID and the % of separation
+2. A cron script reads env vars for the time and step size and keeps increasing the conf file of nginx
+3. For rollback: another script kills the promotion process, sets traffic to 100% stable / 0% canary, then kills the Docker image of the B version
+4. In the Docker Compose file, we define canary A and B by **tags not ports** (they swap ports each time, so by tag is better)
+5. When the canary hits 100%, we do swapping — kill the A version, change tags, update the config file
 
+I was thinking: should the model be fetched from the registry during the image build or before? I'll go with before, so the build time doesn't get long just for model download. And the model will be a **volume**, so we optimize the image build time to the max.
 
-for now i will pusblish it as it is and then i will add what missing  
+I linked them all together.
 
-till now what missiing  the retraing pipline noot complete  
+## Logging and Monitoring
 
-the DDP 
+Now I'm adding logging and monitoring — simple, didn't go into much detail. I used them only to show they exist in the project and I'm aware of their use and importance. I'm going to be honest: I got tired of this project after those 60 days. I think I'm rushing to end it, so I didn't focus on this part as much as the rest.
 
-featuires store  i will abonden it 
+## Distributed Training (DDP) — Deferred
 
-perprossing  handling
+After finishing all of that, I could start working on distributed training.
+
+To reframe things: this is a personal project to apply concepts I learned.
+
+To this point, everything has been avoided from being over-engineered as much as possible, based on my knowledge and view during the development of this project.
+
+For the DDP part, I want to add it as an extra thing, not a necessity — so no one comes to me and starts complaining about over-engineering.
+
+One thing I just remembered: I didn't handle failures during training — it just fails and starts over when I reset it with Prefect.
+
+## Retraining Pipeline — Design Notes
+
+For the retraining pipeline, it will be like this:
+
+The model with its metadata is running in inference. Then we run it like the first one, just starting from the already saved copy in PyTorch format. The thing is the data — where to save it and what to save. In my context, I can use a cloud bucket or a feature store. Handling the data collection is not my task (how we fill them), so I'll skip that part.
+
+Then after that, we use the existing deployment pipeline — since most of the components are separated well, they can be reused.
+
+I'll avoid building this for now. I want to release the project as it is. The only missing piece is the DDP — I'll choose to go deep in it and do it properly rather than doing it with high-level knowledge. Like, I can do it, but I want to explore it more.
+
+## Current Status
+
+For now, I'll publish it as it is and then add what's missing.
+
+It works for now but can be more and better if I do these:
+
+**What's still missing**:
+- Retraining pipeline — not complete
+- Distributed training (DDP)
+- Feature store — abandoned
+- Preprocessing handling
+- End-to-end system benchmarks

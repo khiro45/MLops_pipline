@@ -1,14 +1,55 @@
-# Python-generated files
+# Python
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
 build/
 dist/
 wheels/
-*.egg-info
-/checkpoints
-/model_artifacts
+
 # Virtual environments
-.venv
+.venv/
+
+# Environment / secrets
 .env
-/data
-/temp
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project artifacts
+/checkpoints/
+/model_artifacts/
+/data/
+/temp/
+*.onnx
+*.pt
+*.pth
+trt_engine_cache/
+
+# DVC
+/dvc.lock
+.dvc/cache/
+.dvc/tmp/
+
+# Logs
+*.log
+nohup.out
+
+# Testing / linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Jupyter
+.ipynb_checkpoints/
